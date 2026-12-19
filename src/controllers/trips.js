@@ -2,7 +2,6 @@ import {
   getAllTrips as findAllTrips,
   getTripById as findTripById,
 } from "../models/trips.js";
-import { getDb } from "../db/connect.js";
 
 // ---------- API controllers (JSON) ----------
 
@@ -57,9 +56,6 @@ export async function tripDetailsPage(req, res, next) {
     err.status = 404;
     return next(err);
   }
-
-  // Temporary: Feature Set 2 replaces this with the schedules API.
-  details.schedules = await getDb().collection("schedules").find({ tripId }).toArray();
 
   return res.render("trips/details", {
     title: "Trip Details",
