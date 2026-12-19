@@ -155,7 +155,103 @@ const hookTripsList = async () => {
     }
 };
 
+const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const hookTripSchedules = () => {
+    const sectionEl = document.querySelector('[data-trip-id]');
+    const listEl = document.getElementById('schedules-list');
+    const templateEl = document.getElementById('schedule-card-template');
+    const monthSelect = document.getElementById('month-filter');
+    const loadingEl = document.getElementById('schedules-loading');
+    const errorEl = document.getElementById('schedules-error');
+    const emptyEl = document.getElementById('schedules-empty');
+
+    if (!sectionEl || !listEl || !templateEl) {
+        return;
+    }
+
+    const tripId = sectionEl.dataset.tripId;
+    let latestRequest = 0;
+
+    monthNames.forEach((name, index) => {
+        const option = document.createElement('option');
+        option.value = index + 1;
+        option.textContent = name;
+        monthSelect.append(option);
+    });
+
+    const renderSchedules = (schedules) => {
+        const fragment = document.createDocumentFragment();
+
+        schedules.forEach((schedule) => {
+            const card = templateEl.content.cloneNode(true);
+            const daysEl = card.querySelector('[data-field="days"]');
+
+            card.querySelector('[data-field="departure"]').textContent = schedule.departureTime;
+            card.querySelector('[data-field="arrival"]').textContent = schedule.arrivalTime;
+            card.querySelector('[data-field="book"]').href = `/trips/booking/${schedule.id}`;
+
+            schedule.daysOfWeek.forEach((day) => {
+                const badge = document.createElement('span');
+                badge.className = 'day-badge';
+                badge.textContent = day.substring(0, 3);
+                daysEl.append(badge);
+            });
+
+            fragment.append(card);
+        });
+
+        listEl.replaceChildren(fragment);
+    };
+
+    const loadSchedules = async (month) => {
+        const requestNumber = ++latestRequest;
+        const query = month ? `?month=${month}` : '';
+
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+        emptyEl.hidden = true;
+
+        try {
+            const response = await fetch(`/api/trips/${encodeURIComponent(tripId)}/schedules${query}`);
+            if (!response.ok) {
+                throw new Error(`Failed to load schedules (${response.status})`);
+            }
+
+            const schedules = await response.json();
+
+            // Ignore this response if the user has already picked another month.
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            renderSchedules(schedules);
+            emptyEl.hidden = schedules.length > 0;
+        } catch (error) {
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            listEl.replaceChildren();
+            errorEl.hidden = false;
+            errorEl.textContent = 'Unable to load schedules right now. Please try again in a moment.';
+        }
+
+        loadingEl.hidden = true;
+    };
+
+    monthSelect.addEventListener('change', () => {
+        loadSchedules(monthSelect.value);
+    });
+
+    loadSchedules('');
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     hookTripsList();
+    hookTrainsCatalog();
     hookTrainsCatalog();
 });
