@@ -6,6 +6,7 @@ import {
     getSchedulesForTripAndMonth,
 } from '../controllers/schedules.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
+import { getAllBookings } from '../controllers/bookings.js';
 
 const router = Router();
 
@@ -222,5 +223,51 @@ router.get('/api/stations', getAllStations);
  *         description: Failed to fetch station
  */
 router.get('/api/stations/:id', getStationById);
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     Booking:
+ *       type: object
+ *       properties:
+ *         id: { type: string, example: JR8K2M4QXZ }
+ *         scheduleId: { type: integer, example: 1 }
+ *         tripId: { type: string, example: alpine-panorama }
+ *         ticketClass: { type: string, example: standard }
+ *         selectedDay: { type: string, example: monday }
+ *         passengers:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               firstName: { type: string }
+ *               lastName: { type: string }
+ *               email: { type: string }
+ *               phone: { type: string }
+ *         createdAt: { type: string, format: date-time }
+ *         updatedAt: { type: string, format: date-time }
+ */
+
+/**
+ * @openapi
+ * /api/bookings:
+ *   get:
+ *     summary: Get all bookings
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A list of bookings, newest first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Booking'
+ *       500:
+ *         description: Failed to fetch bookings
+ */
+router.get('/api/bookings', getAllBookings);
 
 export default router;

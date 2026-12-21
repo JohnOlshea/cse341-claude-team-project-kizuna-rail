@@ -1,0 +1,37 @@
+<%- include('./partials/header') %>
+
+<h1>Bookings Admin</h1>
+<p>All bookings made on Kizuna Rail.</p>
+
+<p id="bookings-loading">Loading bookings...</p>
+<p id="bookings-error" hidden></p>
+<p id="bookings-empty" hidden>No bookings yet.</p>
+
+<table id="bookings-table">
+    <thead>
+        <tr>
+            <th>Reference</th>
+            <th>Trip</th>
+            <th>Ticket</th>
+            <th>Day</th>
+            <th>Passengers</th>
+            <th>Lead passenger</th>
+            <th>Booked on</th>
+        </tr>
+    </thead>
+    <tbody id="bookings-list"></tbody>
+</table>
+
+<template id="booking-row-template">
+    <tr>
+        <td><a data-field="reference"></a></td>
+        <td data-field="trip"></td>
+        <td data-field="ticket"></td>
+        <td data-field="day"></td>
+        <td data-field="passengers"></td>
+        <td data-field="lead"></td>
+        <td data-field="booked"></td>
+    </tr>
+</template>
+
+<%- include('./partials/footer') %>

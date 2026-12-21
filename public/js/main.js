@@ -319,9 +319,58 @@ const hookStationInfo = () => {
     });
 };
 
+const hookBookingsAdmin = async () => {
+    const listEl = document.getElementById('bookings-list');
+    const templateEl = document.getElementById('booking-row-template');
+    const loadingEl = document.getElementById('bookings-loading');
+    const errorEl = document.getElementById('bookings-error');
+    const emptyEl = document.getElementById('bookings-empty');
+
+    if (!listEl || !templateEl) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/bookings');
+        if (!response.ok) {
+            throw new Error(`Failed to load bookings (${response.status})`);
+        }
+
+        const bookings = await response.json();
+        const fragment = document.createDocumentFragment();
+
+        bookings.forEach((booking) => {
+            const row = templateEl.content.cloneNode(true);
+            const referenceEl = row.querySelector('[data-field="reference"]');
+            const lead = booking.passengers[0];
+
+            referenceEl.textContent = booking.id;
+            referenceEl.href = `/trips/confirmation/${encodeURIComponent(booking.id)}`;
+            row.querySelector('[data-field="trip"]').textContent = booking.tripId;
+            row.querySelector('[data-field="ticket"]').textContent = capitalize(booking.ticketClass);
+            row.querySelector('[data-field="day"]').textContent = capitalize(booking.selectedDay);
+            row.querySelector('[data-field="passengers"]').textContent = booking.passengers.length;
+            row.querySelector('[data-field="lead"]').textContent = lead ? `${lead.firstName} ${lead.lastName}` : '';
+            row.querySelector('[data-field="booked"]').textContent = new Date(booking.createdAt)
+                .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            fragment.append(row);
+        });
+
+        listEl.replaceChildren(fragment);
+        emptyEl.hidden = bookings.length > 0;
+    } catch (error) {
+        errorEl.hidden = false;
+        errorEl.textContent = 'Unable to load bookings right now. Please try again in a moment.';
+    }
+
+    loadingEl.hidden = true;
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     hookTripsList();
     hookTripSchedules();
     hookStationInfo();
+    hookBookingsAdmin();
     hookTrainsCatalog();
 });
