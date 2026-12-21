@@ -5,6 +5,7 @@ import {
     getSchedulesForTrip,
     getSchedulesForTripAndMonth,
 } from '../controllers/schedules.js';
+import { getAllStations, getStationById } from '../controllers/stations.js';
 
 const router = Router();
 
@@ -155,5 +156,71 @@ router.get('/api/trips/:id/schedules', (req, res, next) => {
 
     return getSchedulesForTripAndMonth(req, res, next);
 });
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     Station:
+ *       type: object
+ *       properties:
+ *         id: { type: string, example: nagoya }
+ *         name: { type: string, example: Nagoya Station }
+ *         prefecture: { type: string, example: Aichi }
+ *         region: { type: string, example: central }
+ *         facilities:
+ *           type: array
+ *           items: { type: string, example: restaurant }
+ *         description: { type: string, example: Major transportation hub in central Japan. }
+ */
+
+/**
+ * @openapi
+ * /api/stations:
+ *   get:
+ *     summary: Get all stations
+ *     tags:
+ *       - Stations
+ *     responses:
+ *       200:
+ *         description: A list of stations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Station'
+ *       500:
+ *         description: Failed to fetch stations
+ */
+router.get('/api/stations', getAllStations);
+
+/**
+ * @openapi
+ * /api/stations/{id}:
+ *   get:
+ *     summary: Get a station by ID
+ *     tags:
+ *       - Stations
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The station ID, such as nagoya.
+ *     responses:
+ *       200:
+ *         description: A single station
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Station'
+ *       404:
+ *         description: Station not found
+ *       500:
+ *         description: Failed to fetch station
+ */
+router.get('/api/stations/:id', getStationById);
 
 export default router;
