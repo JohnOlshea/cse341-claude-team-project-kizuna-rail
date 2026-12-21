@@ -15,3 +15,7 @@ export async function getSchedulesByTripId(tripId, month) {
 
   return schedule.find({ tripId }).sort({ id: 1 }).lean();
 }
+
+export async function getScheduleById(id) {
+  return schedule.findOne({ id }).lean();
+}
