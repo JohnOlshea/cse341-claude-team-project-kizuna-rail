@@ -51,10 +51,12 @@
                 <div class="station">
                     <span class="station-label">Start</span>
                     <span class="station-name"><%= details.startStation.charAt(0).toUpperCase() + details.startStation.slice(1) %></span>
+                    <button type="button" class="station-info-btn" data-station-id="<%= details.startStation %>">Station info</button>
                 </div>
                 <div class="station">
                     <span class="station-label">End</span>
                     <span class="station-name"><%= details.endStation.charAt(0).toUpperCase() + details.endStation.slice(1) %></span>
+                    <button type="button" class="station-info-btn" data-station-id="<%= details.endStation %>">Station info</button>
                 </div>
             </div>
         </div>
@@ -101,6 +103,23 @@
             </template>
         </div>
     </div>
+
+    <dialog id="station-dialog" aria-labelledby="station-dialog-title">
+        <p id="station-loading">Loading station...</p>
+        <p id="station-error" hidden></p>
+
+        <div id="station-content" hidden>
+            <h2 id="station-dialog-title" data-field="name"></h2>
+            <p data-field="location"></p>
+            <p data-field="description"></p>
+            <h3>Facilities</h3>
+            <ul data-field="facilities"></ul>
+        </div>
+
+        <form method="dialog">
+            <button type="submit">Close</button>
+        </form>
+    </dialog>
 </article>
 
 <%- include('../partials/footer') %>

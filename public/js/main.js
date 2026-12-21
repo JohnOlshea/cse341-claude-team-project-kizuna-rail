@@ -250,8 +250,78 @@ const hookTripSchedules = () => {
     loadSchedules('');
 };
 
+const hookStationInfo = () => {
+    const dialogEl = document.getElementById('station-dialog');
+    const buttons = document.querySelectorAll('.station-info-btn');
+
+    if (!dialogEl || buttons.length === 0) {
+        return;
+    }
+
+    const loadingEl = document.getElementById('station-loading');
+    const errorEl = document.getElementById('station-error');
+    const contentEl = document.getElementById('station-content');
+    let latestRequest = 0;
+
+    const showStation = (station) => {
+        const facilitiesEl = contentEl.querySelector('[data-field="facilities"]');
+        const items = station.facilities.map((facility) => {
+            const item = document.createElement('li');
+            item.textContent = capitalize(facility.replaceAll('_', ' '));
+            return item;
+        });
+
+        contentEl.querySelector('[data-field="name"]').textContent = station.name;
+        contentEl.querySelector('[data-field="location"]').textContent = `${station.prefecture} · ${capitalize(station.region)}`;
+        contentEl.querySelector('[data-field="description"]').textContent = station.description || '';
+        facilitiesEl.replaceChildren(...items);
+    };
+
+    const openStation = async (stationId) => {
+        const requestNumber = ++latestRequest;
+
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+        contentEl.hidden = true;
+        dialogEl.showModal();
+
+        try {
+            const response = await fetch(`/api/stations/${encodeURIComponent(stationId)}`);
+            if (!response.ok) {
+                throw new Error(`Failed to load station (${response.status})`);
+            }
+
+            const station = await response.json();
+
+            // Ignore this response if another station was requested since.
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            showStation(station);
+            contentEl.hidden = false;
+        } catch (error) {
+            if (requestNumber !== latestRequest) {
+                return;
+            }
+
+            errorEl.hidden = false;
+            errorEl.textContent = 'Unable to load station information right now. Please try again in a moment.';
+        }
+
+        loadingEl.hidden = true;
+    };
+
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            openStation(button.dataset.stationId);
+        });
+    });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     hookTripsList();
-    hookTrainsCatalog();
+    hookTripSchedules();
+    hookStationInfo();
     hookTrainsCatalog();
 });
