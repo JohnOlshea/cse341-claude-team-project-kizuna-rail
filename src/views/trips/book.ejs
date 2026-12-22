@@ -1,4 +1,13 @@
 <%- include('../partials/header') %>
+
+<style>
+    .ticket-card.unavailable {
+        opacity: 0.4;
+        filter: grayscale(1);
+        cursor: not-allowed;
+    }
+</style>
+
 <article class="booking-page">
     <div class="route-header">
         <div class="route-header-content">
@@ -13,6 +22,7 @@
 
         <section class="ticket-selection">
             <h2 class="section-title">Select Your Ticket</h2>
+            <p id="ticket-availability-message" hidden></p>
             
             <div class="ticket-options">
                 <% if (ticketOptions) { %>
@@ -201,12 +211,64 @@
     const passengerCountDisplay = document.getElementById('passengerCount');
     const pricePerTicket = document.getElementById('pricePerTicket');
     const totalAmount = document.getElementById('totalAmount');
+    const availabilityMessage = document.getElementById('ticket-availability-message');
+    let latestAvailabilityRequest = 0;
 
     const updateSummary = () => {
         passengerCountDisplay.textContent = passengerCount;
         pricePerTicket.textContent = `¥${ticketPrice.toLocaleString()}`;
         const total = ticketPrice * passengerCount;
         totalAmount.textContent = `¥${total.toLocaleString()}`;
+    };
+
+    const applyTicketAvailability = (availableClasses) => {
+        const available = new Set(availableClasses.map((ticketClass) => ticketClass.class));
+
+        ticketRadios.forEach((radio) => {
+            const isAvailable = available.has(radio.value);
+
+            radio.disabled = !isAvailable;
+            radio.closest('.ticket-card').classList.toggle('unavailable', !isAvailable);
+
+            if (!isAvailable && radio.checked) {
+                radio.checked = false;
+                radio.removeAttribute('checked');
+            }
+        });
+
+        // If the selected ticket was just disabled, select the first available one.
+        if (!document.querySelector('input[name="ticketClass"]:checked')) {
+            const firstAvailable = Array.from(ticketRadios).find((radio) => !radio.disabled);
+
+            if (firstAvailable) {
+                firstAvailable.checked = true;
+                firstAvailable.dispatchEvent(new Event('change'));
+            }
+        }
+    };
+
+    const loadTicketAvailability = async (day) => {
+        const requestNumber = ++latestAvailabilityRequest;
+        availabilityMessage.hidden = true;
+
+        try {
+            const response = await fetch(`/api/ticket-classes?day=${encodeURIComponent(day)}`);
+            if (!response.ok) {
+                throw new Error(`Failed to load ticket classes (${response.status})`);
+            }
+
+            const availableClasses = await response.json();
+
+            // Ignore this response if another day was selected since.
+            if (requestNumber === latestAvailabilityRequest) {
+                applyTicketAvailability(availableClasses);
+            }
+        } catch (error) {
+            if (requestNumber === latestAvailabilityRequest) {
+                availabilityMessage.hidden = false;
+                availabilityMessage.textContent = 'Unable to check which tickets are available for this day.';
+            }
+        }
     };
 
     const updatePassengerNumbers = () => {
@@ -402,6 +464,9 @@
             label.classList.add('selected');
             label.querySelector('input').checked = true;
             label.querySelector('input').setAttribute('checked', true);
+
+            // Grey out the tickets that are not available on this day
+            loadTicketAvailability(label.querySelector('input').value);
         });
     });
 
@@ -451,6 +516,12 @@
         ticketPrice = parseInt(selectedRadio.dataset.price);
     }
     updateSummary();
+
+    // Check ticket availability for the day that is selected when the page opens
+    const initialDay = document.querySelector('input[name="selectedDay"]:checked');
+    if (initialDay) {
+        loadTicketAvailability(initialDay.value);
+    }
 </script>
 
 <%- include('../partials/footer') %>

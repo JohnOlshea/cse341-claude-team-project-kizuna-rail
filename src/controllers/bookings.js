@@ -5,7 +5,7 @@ import {
 } from "../models/bookings.js";
 import { getScheduleById as findScheduleById } from "../models/schedules.js";
 import { getTripById as findTripById } from "../models/trips.js";
-import { getDb } from "../db/connect.js";
+import { getAllTicketClasses as findAllTicketClasses } from "../models/ticket-classes.js";
 
 // ---------- API controllers (JSON) ----------
 
@@ -36,8 +36,7 @@ export async function bookingPage(req, res, next) {
     return next(err);
   }
 
-  // Temporary: Feature Set 4 replaces this with the ticket-class model.
-  const ticketClasses = await getDb().collection("ticketClasses").find({}).toArray();
+  const ticketClasses = await findAllTicketClasses();
   const ticketOptions = ticketClasses.map((ticketClass) => ({
     class: ticketClass.class,
     name: ticketClass.name,
