@@ -7,6 +7,10 @@ import {
 } from '../controllers/schedules.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
 import { getAllBookings } from '../controllers/bookings.js';
+import {
+    getAllTicketClasses,
+    getTicketClassesForDay,
+} from '../controllers/ticket-classes.js';
 
 const router = Router();
 
@@ -269,5 +273,61 @@ router.get('/api/stations/:id', getStationById);
  *         description: Failed to fetch bookings
  */
 router.get('/api/bookings', getAllBookings);
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     TicketClass:
+ *       type: object
+ *       properties:
+ *         class: { type: string, example: standard }
+ *         name: { type: string, example: Standard Class }
+ *         pricePerKm: { type: number, example: 80 }
+ *         amenities:
+ *           type: array
+ *           items: { type: string }
+ *         description: { type: string }
+ *         availableDays:
+ *           type: array
+ *           items: { type: string, example: monday }
+ */
+
+/**
+ * @openapi
+ * /api/ticket-classes:
+ *   get:
+ *     summary: Get ticket classes, optionally only those available on a day
+ *     tags:
+ *       - Ticket Classes
+ *     parameters:
+ *       - in: query
+ *         name: day
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+ *         description: Only return ticket classes available on this day.
+ *     responses:
+ *       200:
+ *         description: A list of ticket classes, cheapest first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/TicketClass'
+ *       400:
+ *         description: Day must be a day of the week
+ *       500:
+ *         description: Failed to fetch ticket classes
+ */
+router.get('/api/ticket-classes', (req, res, next) => {
+    if (req.query.day === undefined) {
+        return getAllTicketClasses(req, res, next);
+    }
+
+    return getTicketClassesForDay(req, res, next);
+});
 
 export default router;
