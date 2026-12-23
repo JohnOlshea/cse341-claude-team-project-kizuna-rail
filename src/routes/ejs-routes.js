@@ -8,6 +8,15 @@ import {
     bookingConfirmationPage,
     bookingsAdminPage,
 } from '../controllers/bookings.js';
+import {
+    registerPage,
+    loginPage,
+    register,
+    login,
+    logout,
+} from '../controllers/users.js';
+import { adminDashboardPage } from '../controllers/admin.js';
+import { requirePageRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -24,6 +33,16 @@ router.get('/trips/booking/:scheduleId', bookingPage);
 router.post('/trips/book', processBookingRequest);
 router.get('/trips/confirmation/:bookingId', bookingConfirmationPage);
 router.get('/bookings-admin', bookingsAdminPage);
+
+// Authentication
+router.get('/register', registerPage);
+router.post('/register', register);
+router.get('/login', loginPage);
+router.post('/login', login);
+router.post('/logout', logout);
+
+// Admin
+router.get('/admin-dashboard', requirePageRole('admin'), adminDashboardPage);
 
 router.get('/500', testErrorPage);
 

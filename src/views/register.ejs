@@ -1,0 +1,35 @@
+<%- include('./partials/header') %>
+
+<h1>Register</h1>
+
+<% if (error) { %>
+<p role="alert"><%= error %></p>
+<% } %>
+
+<form method="POST" action="/register">
+    <div class="form-group">
+        <label for="displayName" class="form-label">Display Name</label>
+        <input type="text" id="displayName" name="displayName" class="form-input" value="<%= values.displayName %>" required autocomplete="name">
+    </div>
+
+    <div class="form-group">
+        <label for="username" class="form-label">Username</label>
+        <input type="text" id="username" name="username" class="form-input" value="<%= values.username %>" required autocomplete="username">
+    </div>
+
+    <div class="form-group">
+        <label for="email" class="form-label">Email Address</label>
+        <input type="email" id="email" name="email" class="form-input" value="<%= values.email %>" required autocomplete="email">
+    </div>
+
+    <div class="form-group">
+        <label for="password" class="form-label">Password (at least 8 characters)</label>
+        <input type="password" id="password" name="password" class="form-input" minlength="8" required autocomplete="new-password">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Register</button>
+</form>
+
+<p>Already have an account? <a href="/login">Sign in</a>.</p>
+
+<%- include('./partials/footer') %>
