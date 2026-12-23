@@ -12,6 +12,8 @@ const starterCollections = [
   ['trains', trains]
 ];
 
+const standardRoles = ['customer', 'admin'];
+
 const initializeDatabase = async (db) => {
   if (!db) {
     throw new Error('A database connection is required to initialize data.');
@@ -26,6 +28,18 @@ const initializeDatabase = async (db) => {
   const bookings = db.collection('bookings');
   await bookings.deleteMany({});
   await bookings.createIndex({ id: 1 }, { unique: true });
+
+  // Add each standard role only if it is missing, so existing users keep a valid role id.
+  const roles = db.collection('roles');
+  await roles.createIndex({ name: 1 }, { unique: true });
+  for (const name of standardRoles) {
+    await roles.updateOne({ name }, { $setOnInsert: { name } }, { upsert: true });
+  }
+
+  // Users are never deleted here, but their unique fields are indexed.
+  const users = db.collection('users');
+  await users.createIndex({ email: 1 }, { unique: true });
+  await users.createIndex({ username: 1 }, { unique: true });
 };
 
 export { initializeDatabase, starterCollections };
