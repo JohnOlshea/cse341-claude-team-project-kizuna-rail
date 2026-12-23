@@ -6,7 +6,8 @@ import {
     getSchedulesForTripAndMonth,
 } from '../controllers/schedules.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
-import { getAllBookings } from '../controllers/bookings.js';
+import { getAllBookings, getMyBookings } from '../controllers/bookings.js';
+import { requireApiLogin } from '../middleware/auth.js';
 import {
     getAllTicketClasses,
     getTicketClassesForDay,
@@ -329,5 +330,29 @@ router.get('/api/ticket-classes', (req, res, next) => {
 
     return getTicketClassesForDay(req, res, next);
 });
+
+/**
+ * @openapi
+ * /api/bookings/me:
+ *   get:
+ *     summary: Get the signed-in user's bookings
+ *     description: Returns the bookings where a passenger's email matches the signed-in user's email. Requires a signed-in session.
+ *     tags:
+ *       - Bookings
+ *     responses:
+ *       200:
+ *         description: A list of the user's bookings, newest first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Booking'
+ *       401:
+ *         description: Authentication required
+ *       500:
+ *         description: Failed to fetch bookings
+ */
+router.get('/api/bookings/me', requireApiLogin, getMyBookings);
 
 export default router;

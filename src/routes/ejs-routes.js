@@ -11,12 +11,13 @@ import {
 import {
     registerPage,
     loginPage,
+    dashboardPage,
     register,
     login,
     logout,
 } from '../controllers/users.js';
 import { adminDashboardPage } from '../controllers/admin.js';
-import { requirePageRole } from '../middleware/auth.js';
+import { requirePageLogin, requirePageRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -41,7 +42,8 @@ router.get('/login', loginPage);
 router.post('/login', login);
 router.post('/logout', logout);
 
-// Admin
+// Dashboards
+router.get('/dashboard', requirePageLogin, dashboardPage);
 router.get('/admin-dashboard', requirePageRole('admin'), adminDashboardPage);
 
 router.get('/500', testErrorPage);

@@ -1,0 +1,41 @@
+<%- include('./partials/header') %>
+
+<h1>Welcome, <%= user.displayName %></h1>
+
+<ul>
+    <li><a href="/bookings-admin">Booking admin page</a></li>
+    <li><a href="/users-admin">User admin page</a></li>
+</ul>
+
+<h2>Your Bookings</h2>
+
+<p id="my-bookings-loading">Loading your bookings...</p>
+<p id="my-bookings-error" hidden></p>
+<p id="my-bookings-empty" hidden>No bookings found for your email address.</p>
+
+<table id="my-bookings-table">
+    <thead>
+        <tr>
+            <th>Reference</th>
+            <th>Trip</th>
+            <th>Ticket</th>
+            <th>Day</th>
+            <th>Passengers</th>
+            <th>Booked on</th>
+        </tr>
+    </thead>
+    <tbody id="my-bookings-list"></tbody>
+</table>
+
+<template id="my-booking-row-template">
+    <tr>
+        <td><a data-field="reference"></a></td>
+        <td data-field="trip"></td>
+        <td data-field="ticket"></td>
+        <td data-field="day"></td>
+        <td data-field="passengers"></td>
+        <td data-field="booked"></td>
+    </tr>
+</template>
+
+<%- include('./partials/footer') %>

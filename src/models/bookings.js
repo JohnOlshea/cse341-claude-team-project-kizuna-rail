@@ -18,3 +18,11 @@ export async function getAllBookings() {
 export async function getBookingById(id) {
   return booking.findOne({ id }).lean();
 }
+
+export async function getBookingsByPassengerEmail(email) {
+  return booking
+    .find({ "passengers.email": email })
+    .collation({ locale: "en", strength: 2 })
+    .sort({ createdAt: -1 })
+    .lean();
+}
