@@ -85,12 +85,21 @@ describe('login and logout', () => {
     expect(unknownEmail.status).toBe(401);
   });
 
-  test('redirects to the home page after a successful login', async () => {
+  test('redirects a customer to the user dashboard after login', async () => {
     await register(request(app));
     const response = await login(request(app));
 
     expect(response.status).toBe(302);
-    expect(response.headers.location).toBe('/');
+    expect(response.headers.location).toBe('/dashboard');
+  });
+
+  test('redirects an admin to the admin dashboard after login', async () => {
+    await register(request(app));
+    await makeAdmin(ada.email);
+    const response = await login(request(app));
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('/admin-dashboard');
   });
 
   test('ends the session on logout', async () => {

@@ -2,6 +2,7 @@ import {
   createBooking as createBookingInDb,
   getAllBookings as findAllBookings,
   getBookingById as findBookingById,
+  getBookingsByPassengerEmail as findBookingsByPassengerEmail,
 } from "../models/bookings.js";
 import { getScheduleById as findScheduleById } from "../models/schedules.js";
 import { getTripById as findTripById } from "../models/trips.js";
@@ -16,6 +17,20 @@ export async function getAllBookings(req, res) {
     return res.status(200).json(bookings);
   } catch (error) {
     console.error("Error fetching bookings:", error);
+
+    return res.status(500).json({
+      error: "Failed to fetch bookings",
+    });
+  }
+}
+
+export async function getMyBookings(req, res) {
+  try {
+    const bookings = await findBookingsByPassengerEmail(req.user.email);
+
+    return res.status(200).json(bookings);
+  } catch (error) {
+    console.error("Error fetching bookings for user:", error);
 
     return res.status(500).json({
       error: "Failed to fetch bookings",

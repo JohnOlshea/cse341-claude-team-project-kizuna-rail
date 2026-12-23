@@ -107,7 +107,9 @@ export async function login(req, res, next) {
       role: user.role.name,
     };
 
-    return res.redirect("/");
+    return res.redirect(
+      user.role.name === "admin" ? "/admin-dashboard" : "/dashboard"
+    );
   } catch (error) {
     return next(error);
   }
@@ -122,4 +124,8 @@ export function logout(req, res, next) {
     res.clearCookie("connect.sid");
     return res.redirect("/login");
   });
+}
+
+export function dashboardPage(req, res) {
+  return res.render("dashboard", { title: "My Dashboard" });
 }
