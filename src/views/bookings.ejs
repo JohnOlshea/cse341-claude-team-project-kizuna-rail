@@ -1,11 +1,11 @@
 <%- include('./partials/header') %>
 
-<h1>Bookings Admin</h1>
-<p>All bookings made on Kizuna Rail.</p>
+<h1><%= user.role === 'admin' ? 'Bookings Admin' : 'Your Bookings' %></h1>
+<p><%= user.role === 'admin' ? 'All bookings made on Kizuna Rail.' : 'Bookings where you are a passenger.' %></p>
 
+<p id="bookings-message" role="status" hidden></p>
 <p id="bookings-loading">Loading bookings...</p>
-<p id="bookings-error" hidden></p>
-<p id="bookings-empty" hidden>No bookings yet.</p>
+<p id="bookings-empty" hidden>No bookings found.</p>
 
 <table id="bookings-table">
     <thead>
@@ -17,13 +17,14 @@
             <th>Passengers</th>
             <th>Lead passenger</th>
             <th>Booked on</th>
+            <th>Actions</th>
         </tr>
     </thead>
     <tbody id="bookings-list"></tbody>
 </table>
 
 <template id="booking-row-template">
-    <tr>
+    <tr data-booking-id="">
         <td><a data-field="reference"></a></td>
         <td data-field="trip"></td>
         <td data-field="ticket"></td>
@@ -31,7 +32,61 @@
         <td data-field="passengers"></td>
         <td data-field="lead"></td>
         <td data-field="booked"></td>
+        <td>
+            <button type="button" class="btn btn-secondary" data-action="edit">Edit</button>
+            <button type="button" class="btn btn-secondary" data-action="delete">Delete</button>
+        </td>
     </tr>
+</template>
+
+<template id="booking-edit-template">
+    <tr>
+        <td colspan="8">
+            <form class="booking-edit-form" data-booking-id="">
+                <div class="form-group">
+                    <label class="form-label">Ticket Class
+                        <select name="ticketClass" class="form-input" required></select>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Travel Day
+                        <select name="selectedDay" class="form-input" required></select>
+                    </label>
+                </div>
+
+                <div data-field="passengers"></div>
+
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary" data-action="cancel">Cancel</button>
+            </form>
+        </td>
+    </tr>
+</template>
+
+<template id="booking-passenger-edit-template">
+    <fieldset data-passenger>
+        <legend data-field="legend"></legend>
+        <div class="form-group">
+            <label class="form-label">First Name
+                <input type="text" name="firstName" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Last Name
+                <input type="text" name="lastName" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email Address
+                <input type="email" name="email" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Phone Number
+                <input type="tel" name="phone" class="form-input" required>
+            </label>
+        </div>
+    </fieldset>
 </template>
 
 <%- include('./partials/footer') %>

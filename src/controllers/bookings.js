@@ -1,18 +1,37 @@
+//src/controllers/bookings.js
 import {
   createBooking as createBookingInDb,
   getAllBookings as findAllBookings,
   getBookingById as findBookingById,
   getBookingsByPassengerEmail as findBookingsByPassengerEmail,
+  updateBooking as updateBookingInDb,
+  deleteBooking as deleteBookingInDb,
 } from "../models/bookings.js";
 import { getScheduleById as findScheduleById } from "../models/schedules.js";
 import { getTripById as findTripById } from "../models/trips.js";
 import { getAllTicketClasses as findAllTicketClasses } from "../models/ticket-classes.js";
 
+const isPassenger = (booking, email) => {
+  const wanted = String(email).toLowerCase();
+
+  return booking.passengers.some(
+    (passenger) => String(passenger.email).toLowerCase() === wanted
+  );
+};
+
+// Admins can manage any booking. Everyone else can only manage bookings they are a passenger on.
+const canManageBooking = (req, booking) => {
+  return req.user.role === "admin" || isPassenger(booking, req.user.email);
+};
+
 // ---------- API controllers (JSON) ----------
 
 export async function getAllBookings(req, res) {
   try {
-    const bookings = await findAllBookings();
+    const bookings =
+      req.user.role === "admin"
+        ? await findAllBookings()
+        : await findBookingsByPassengerEmail(req.user.email);
 
     return res.status(200).json(bookings);
   } catch (error) {
@@ -35,6 +54,86 @@ export async function getMyBookings(req, res) {
     return res.status(500).json({
       error: "Failed to fetch bookings",
     });
+  }
+}
+
+export async function updateBooking(req, res) {
+  const { id } = req.params;
+
+  try {
+    const existing = await findBookingById(id);
+
+    if (!existing) {
+      return res.status(404).json({ message: "Booking not found." });
+    }
+
+    if (!canManageBooking(req, existing)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const { ticketClass, selectedDay, passengers } = req.body ?? {};
+
+    if (
+      typeof ticketClass !== "string" ||
+      !ticketClass.trim() ||
+      typeof selectedDay !== "string" ||
+      !selectedDay.trim() ||
+      !Array.isArray(passengers)
+    ) {
+      return res.status(400).json({
+        message: "Ticket class, travel day, and passengers are required.",
+      });
+    }
+
+    const updated = await updateBookingInDb(id, {
+      ticketClass,
+      selectedDay: selectedDay.trim().toLowerCase(),
+      passengers,
+    });
+
+    if (!updated) {
+      return res.status(404).json({ message: "Booking not found." });
+    }
+
+    return res.status(200).json(updated);
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Please check the booking information.",
+      });
+    }
+
+    console.error("Error updating booking:", error);
+
+    return res.status(500).json({ message: "Unable to update booking." });
+  }
+}
+
+export async function deleteBooking(req, res) {
+  const { id } = req.params;
+
+  try {
+    const existing = await findBookingById(id);
+
+    if (!existing) {
+      return res.status(404).json({ message: "Booking not found." });
+    }
+
+    if (!canManageBooking(req, existing)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    const deleted = await deleteBookingInDb(id);
+
+    if (!deleted) {
+      return res.status(404).json({ message: "Booking not found." });
+    }
+
+    return res.status(204).send();
+  } catch (error) {
+    console.error("Error deleting booking:", error);
+
+    return res.status(500).json({ message: "Unable to delete booking." });
   }
 }
 

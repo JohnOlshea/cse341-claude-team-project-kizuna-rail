@@ -34,7 +34,7 @@ router.get('/trips/:tripId', tripDetailsPage);
 router.get('/trips/booking/:scheduleId', bookingPage);
 router.post('/trips/book', processBookingRequest);
 router.get('/trips/confirmation/:bookingId', bookingConfirmationPage);
-router.get('/bookings-admin', bookingsAdminPage);
+router.get('/bookings-admin', requirePageLogin, bookingsAdminPage);
 
 // Authentication
 router.get('/register', registerPage);

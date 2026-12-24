@@ -6,7 +6,12 @@ import {
     getSchedulesForTripAndMonth,
 } from '../controllers/schedules.js';
 import { getAllStations, getStationById } from '../controllers/stations.js';
-import { getAllBookings, getMyBookings } from '../controllers/bookings.js';
+import {
+    getAllBookings,
+    getMyBookings,
+    updateBooking,
+    deleteBooking,
+} from '../controllers/bookings.js';
 import { requireApiLogin } from '../middleware/auth.js';
 import {
     getAllTicketClasses,
@@ -259,7 +264,8 @@ router.get('/api/stations/:id', getStationById);
  * @openapi
  * /api/bookings:
  *   get:
- *     summary: Get all bookings
+ *     summary: Get bookings
+ *     description: Admins get every booking. Other signed-in users get only the bookings where a passenger's email matches theirs. Requires a signed-in session.
  *     tags:
  *       - Bookings
  *     responses:
@@ -271,10 +277,12 @@ router.get('/api/stations/:id', getStationById);
  *               type: array
  *               items:
  *                 $ref: '#/components/schemas/Booking'
+ *       401:
+ *         description: Authentication required
  *       500:
  *         description: Failed to fetch bookings
  */
-router.get('/api/bookings', getAllBookings);
+router.get('/api/bookings', requireApiLogin, getAllBookings);
 
 /**
  * @openapi
@@ -483,5 +491,109 @@ router.put('/api/users/:id', requireApiLogin, updateUser);
  *         description: Unable to delete user
  */
 router.delete('/api/users/:id', requireApiLogin, deleteUser);
+
+/**
+ * @openapi
+ * /api/bookings/{id}:
+ *   put:
+ *     summary: Update a booking
+ *     description: Admins can update any booking. Other users can only update bookings where they are a passenger. Requires a signed-in session.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The booking reference.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - ticketClass
+ *               - selectedDay
+ *               - passengers
+ *             properties:
+ *               ticketClass:
+ *                 type: string
+ *               selectedDay:
+ *                 type: string
+ *                 enum: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+ *               passengers:
+ *                 type: array
+ *                 minItems: 1
+ *                 maxItems: 8
+ *                 items:
+ *                   type: object
+ *                   required:
+ *                     - firstName
+ *                     - lastName
+ *                     - email
+ *                     - phone
+ *                   properties:
+ *                     firstName: { type: string }
+ *                     lastName: { type: string }
+ *                     email: { type: string }
+ *                     phone: { type: string }
+ *           example:
+ *             ticketClass: premium
+ *             selectedDay: tuesday
+ *             passengers:
+ *               - firstName: Ada
+ *                 lastName: Lovelace
+ *                 email: ada@example.com
+ *                 phone: 555-0100
+ *     responses:
+ *       200:
+ *         description: The updated booking
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Booking'
+ *       400:
+ *         description: Missing or invalid booking information
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Not allowed to update this booking
+ *       404:
+ *         description: Booking not found
+ *       500:
+ *         description: Unable to update booking
+ */
+router.put('/api/bookings/:id', requireApiLogin, updateBooking);
+
+/**
+ * @openapi
+ * /api/bookings/{id}:
+ *   delete:
+ *     summary: Delete a booking
+ *     description: Admins can delete any booking. Other users can only delete bookings where they are a passenger. Requires a signed-in session.
+ *     tags:
+ *       - Bookings
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The booking reference.
+ *     responses:
+ *       204:
+ *         description: Booking deleted
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Not allowed to delete this booking
+ *       404:
+ *         description: Booking not found
+ *       500:
+ *         description: Unable to delete booking
+ */
+router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
 
 export default router;
