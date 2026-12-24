@@ -12,6 +12,7 @@ import {
     getAllTicketClasses,
     getTicketClassesForDay,
 } from '../controllers/ticket-classes.js';
+import { getUsers, updateUser, deleteUser } from '../controllers/users.js';
 
 const router = Router();
 
@@ -354,5 +355,133 @@ router.get('/api/ticket-classes', (req, res, next) => {
  *         description: Failed to fetch bookings
  */
 router.get('/api/bookings/me', requireApiLogin, getMyBookings);
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     User:
+ *       type: object
+ *       properties:
+ *         id: { type: string, example: 64f1a2b3c4d5e6f7a8b9c0d1 }
+ *         displayName: { type: string, example: Ada Lovelace }
+ *         username: { type: string, example: ada }
+ *         email: { type: string, example: ada@example.com }
+ *         role: { type: string, enum: [customer, admin] }
+ *         createdAt: { type: string, format: date-time }
+ */
+
+/**
+ * @openapi
+ * /api/users:
+ *   get:
+ *     summary: Get users
+ *     description: Admins get every user. Other signed-in users get only their own user. Requires a signed-in session.
+ *     tags:
+ *       - Users
+ *     responses:
+ *       200:
+ *         description: A list of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Authentication required
+ *       500:
+ *         description: Failed to fetch users
+ */
+router.get('/api/users', requireApiLogin, getUsers);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   put:
+ *     summary: Update a user
+ *     description: Admins can update any user. Other users can only update themselves. Requires a signed-in session.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The user ID.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - displayName
+ *               - username
+ *               - email
+ *             properties:
+ *               displayName:
+ *                 type: string
+ *               username:
+ *                 type: string
+ *               email:
+ *                 type: string
+ *           example:
+ *             displayName: Ada Lovelace
+ *             username: ada
+ *             email: ada@example.com
+ *     responses:
+ *       200:
+ *         description: The updated user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Missing or invalid fields, or an invalid user id
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Not allowed to update this user
+ *       404:
+ *         description: User not found
+ *       409:
+ *         description: Email or username already in use
+ *       500:
+ *         description: Unable to update user
+ */
+router.put('/api/users/:id', requireApiLogin, updateUser);
+
+/**
+ * @openapi
+ * /api/users/{id}:
+ *   delete:
+ *     summary: Delete a user
+ *     description: Admins can delete any user. Other users can only delete themselves. Requires a signed-in session.
+ *     tags:
+ *       - Users
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The user ID.
+ *     responses:
+ *       204:
+ *         description: User deleted
+ *       400:
+ *         description: Invalid user id
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Not allowed to delete this user
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Unable to delete user
+ */
+router.delete('/api/users/:id', requireApiLogin, deleteUser);
 
 export default router;

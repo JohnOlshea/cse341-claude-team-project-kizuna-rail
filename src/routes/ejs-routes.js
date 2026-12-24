@@ -12,6 +12,7 @@ import {
     registerPage,
     loginPage,
     dashboardPage,
+    usersAdminPage,
     register,
     login,
     logout,
@@ -45,6 +46,9 @@ router.post('/logout', logout);
 // Dashboards
 router.get('/dashboard', requirePageLogin, dashboardPage);
 router.get('/admin-dashboard', requirePageRole('admin'), adminDashboardPage);
+
+// User admin
+router.get('/users-admin', requirePageLogin, usersAdminPage);
 
 router.get('/500', testErrorPage);
 

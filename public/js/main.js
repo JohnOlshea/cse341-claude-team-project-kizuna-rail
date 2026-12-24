@@ -413,11 +413,169 @@ const hookMyBookings = async () => {
     loadingEl.hidden = true;
 };
 
+const hookUsersAdmin = async () => {
+    const sectionEl = document.getElementById('users-admin');
+    const listEl = document.getElementById('users-list');
+    const cardTemplate = document.getElementById('user-card-template');
+    const editTemplate = document.getElementById('user-edit-template');
+    const messageEl = document.getElementById('users-message');
+    const loadingEl = document.getElementById('users-loading');
+
+    if (!sectionEl || !listEl || !cardTemplate || !editTemplate) {
+        return;
+    }
+
+    const currentUserId = sectionEl.dataset.currentUserId;
+    let usersById = new Map();
+
+    const showMessage = (text) => {
+        messageEl.textContent = text;
+        messageEl.hidden = false;
+    };
+
+    const renderUsers = () => {
+        const fragment = document.createDocumentFragment();
+
+        usersById.forEach((user) => {
+            const card = cardTemplate.content.cloneNode(true);
+
+            card.querySelector('[data-user-id]').dataset.userId = user.id;
+            card.querySelector('[data-field="name"]').textContent = user.displayName;
+            card.querySelector('[data-field="username"]').textContent = user.username;
+            card.querySelector('[data-field="email"]').textContent = user.email;
+            card.querySelector('[data-field="role"]').textContent = capitalize(user.role);
+
+            fragment.append(card);
+        });
+
+        listEl.replaceChildren(fragment);
+    };
+
+    const showEditor = (card, user) => {
+        const editor = editTemplate.content.cloneNode(true);
+        const form = editor.querySelector('form');
+
+        form.dataset.userId = user.id;
+        form.elements.displayName.value = user.displayName;
+        form.elements.username.value = user.username;
+        form.elements.email.value = user.email;
+
+        card.replaceWith(editor);
+        form.elements.displayName.focus();
+    };
+
+    const saveUser = async (form) => {
+        const body = Object.fromEntries(new FormData(form));
+
+        try {
+            const response = await fetch(`/api/users/${encodeURIComponent(form.dataset.userId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const payload = await response.json();
+
+            // Keep the form open so the user can fix the problem.
+            if (!response.ok) {
+                showMessage(payload.message || 'The user could not be updated.');
+                return;
+            }
+
+            usersById.set(payload.id, payload);
+            renderUsers();
+            showMessage(`${payload.displayName} was updated.`);
+        } catch (error) {
+            showMessage('The user could not be updated.');
+        }
+    };
+
+    const removeUser = async (user) => {
+        if (!window.confirm(`Delete ${user.displayName}?`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/users/${encodeURIComponent(user.id)}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                const payload = await response.json();
+                showMessage(payload.message || 'The user could not be deleted.');
+                return;
+            }
+
+            if (user.id === currentUserId) {
+                // The server ended this session when the account was deleted.
+                usersById = new Map();
+                renderUsers();
+                showMessage('Your account was deleted and you have been signed out.');
+                return;
+            }
+
+            usersById.delete(user.id);
+            renderUsers();
+            showMessage(`${user.displayName} was deleted.`);
+        } catch (error) {
+            showMessage('The user could not be deleted.');
+        }
+    };
+
+    // Cards and forms are replaced often, so listen on the stable container.
+    listEl.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+
+        if (!button) {
+            return;
+        }
+
+        const action = button.dataset.action;
+
+        if (action === 'cancel') {
+            renderUsers();
+            return;
+        }
+
+        const card = button.closest('[data-user-id]');
+        const user = usersById.get(card.dataset.userId);
+
+        if (action === 'edit') {
+            showEditor(card, user);
+        }
+
+        if (action === 'delete') {
+            removeUser(user);
+        }
+    });
+
+    listEl.addEventListener('submit', (event) => {
+        event.preventDefault();
+        saveUser(event.target);
+    });
+
+    try {
+        const response = await fetch('/api/users');
+        const payload = await response.json();
+
+        if (!response.ok) {
+            throw new Error(payload.message || 'Unable to load users.');
+        }
+
+        usersById = new Map(payload.map((user) => [user.id, user]));
+        renderUsers();
+    } catch (error) {
+        showMessage('Unable to load users right now. Please try again in a moment.');
+    }
+
+    loadingEl.hidden = true;
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     hookTripsList();
     hookTripSchedules();
     hookStationInfo();
     hookBookingsAdmin();
     hookMyBookings();
+    hookUsersAdmin();
     hookTrainsCatalog();
 });
