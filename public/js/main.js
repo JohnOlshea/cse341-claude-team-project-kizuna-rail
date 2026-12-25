@@ -728,6 +728,278 @@ const hookUsersAdmin = async () => {
     loadingEl.hidden = true;
 };
 
+const addSelectOption = (selectEl, value, label, selectedValue) => {
+    const option = document.createElement('option');
+
+    option.value = value;
+    option.textContent = label;
+    option.selected = value === selectedValue;
+    selectEl.append(option);
+};
+
+const hookTripsAdmin = async () => {
+    const listEl = document.getElementById('trips-admin-list');
+    const cardTemplate = document.getElementById('trip-admin-card-template');
+    const editTemplate = document.getElementById('trip-admin-edit-template');
+    const messageEl = document.getElementById('trips-admin-message');
+    const loadingEl = document.getElementById('trips-admin-loading');
+
+    if (!listEl || !cardTemplate || !editTemplate) {
+        return;
+    }
+
+    let tripsById = new Map();
+    let stations = [];
+    let schedules = [];
+
+    const showMessage = (text) => {
+        messageEl.textContent = text;
+        messageEl.hidden = false;
+    };
+
+    const fieldOf = (form, name) => form.querySelector(`[name="${name}"]`);
+    const stationName = (id) => stations.find((station) => station.id === id)?.name || id;
+    const tripName = (id) => tripsById.get(id)?.name || id;
+    const scheduleLabel = (schedule) => `${schedule.departureTime} → ${schedule.arrivalTime}`;
+    const schedulesOf = (tripId) => schedules.filter((schedule) => schedule.tripId === tripId);
+
+    const renderTrips = () => {
+        const fragment = document.createDocumentFragment();
+
+        tripsById.forEach((trip) => {
+            const card = cardTemplate.content.cloneNode(true);
+            const tripSchedules = schedulesOf(trip.id);
+
+            card.querySelector('[data-trip-id]').dataset.tripId = trip.id;
+            card.querySelector('[data-field="name"]').textContent = trip.name;
+            card.querySelector('[data-field="region"]').textContent = capitalize(trip.region);
+            card.querySelector('[data-field="route"]').textContent = `${stationName(trip.startStation)} → ${stationName(trip.endStation)}`;
+            card.querySelector('[data-field="duration"]').textContent = trip.duration;
+            card.querySelector('[data-field="distance"]').textContent = `${trip.distance} km`;
+            card.querySelector('[data-field="season"]').textContent = capitalize(trip.bestSeason);
+            card.querySelector('[data-field="months"]').textContent = trip.operatingMonths
+                .map((month) => monthNames[month - 1].slice(0, 3))
+                .join(', ');
+            card.querySelector('[data-field="schedules"]').textContent = tripSchedules.length
+                ? tripSchedules.map(scheduleLabel).join(', ')
+                : 'None';
+
+            fragment.append(card);
+        });
+
+        listEl.replaceChildren(fragment);
+    };
+
+    const addCheckbox = (container, name, value, checked, labelText) => {
+        const row = document.createElement('div');
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+
+        checkbox.type = 'checkbox';
+        checkbox.name = name;
+        checkbox.value = value;
+        checkbox.checked = checked;
+        label.append(checkbox, ` ${labelText}`);
+        row.append(label);
+        container.append(row);
+    };
+
+    const showEditor = (card, trip) => {
+        const editor = editTemplate.content.cloneNode(true);
+        const form = editor.querySelector('form');
+        const currentSchedules = schedulesOf(trip.id);
+
+        form.dataset.tripId = trip.id;
+        fieldOf(form, 'name').value = trip.name;
+        fieldOf(form, 'description').value = trip.description;
+        fieldOf(form, 'region').value = trip.region;
+        fieldOf(form, 'duration').value = trip.duration;
+        fieldOf(form, 'distance').value = trip.distance;
+        fieldOf(form, 'bestSeason').value = trip.bestSeason;
+        fieldOf(form, 'highlights').value = trip.highlights.join('\n');
+        fieldOf(form, 'imageUrl').value = trip.imageUrl || '';
+
+        // Stations can only be chosen from the ones that already exist.
+        stations.forEach((station) => {
+            addSelectOption(fieldOf(form, 'startStation'), station.id, station.name, trip.startStation);
+            addSelectOption(fieldOf(form, 'endStation'), station.id, station.name, trip.endStation);
+        });
+
+        monthNames.forEach((name, index) => {
+            addCheckbox(
+                form.querySelector('[data-field="months"]'),
+                'operatingMonths',
+                index + 1,
+                trip.operatingMonths.includes(index + 1),
+                name
+            );
+        });
+
+        form.querySelector('[data-field="current-schedules"]').textContent = currentSchedules.length
+            ? currentSchedules.map(scheduleLabel).join(', ')
+            : 'None';
+
+        // Schedules that belong to other trips can be added to this one.
+        schedules
+            .filter((schedule) => schedule.tripId !== trip.id)
+            .forEach((schedule) => {
+                addCheckbox(
+                    form.querySelector('[data-field="schedule-options"]'),
+                    'addScheduleIds',
+                    schedule.id,
+                    false,
+                    `${scheduleLabel(schedule)} (now on ${tripName(schedule.tripId)})`
+                );
+            });
+
+        card.replaceWith(editor);
+        fieldOf(form, 'name').focus();
+    };
+
+    const checkedNumbers = (form, name) => {
+        return Array.from(form.querySelectorAll(`[name="${name}"]:checked`))
+            .map((checkbox) => Number(checkbox.value));
+    };
+
+    const readTripForm = (form) => ({
+        name: fieldOf(form, 'name').value,
+        description: fieldOf(form, 'description').value,
+        region: fieldOf(form, 'region').value,
+        startStation: fieldOf(form, 'startStation').value,
+        endStation: fieldOf(form, 'endStation').value,
+        duration: fieldOf(form, 'duration').value,
+        distance: Number(fieldOf(form, 'distance').value),
+        bestSeason: fieldOf(form, 'bestSeason').value,
+        operatingMonths: checkedNumbers(form, 'operatingMonths'),
+        highlights: fieldOf(form, 'highlights').value
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+        imageUrl: fieldOf(form, 'imageUrl').value,
+        addScheduleIds: checkedNumbers(form, 'addScheduleIds')
+    });
+
+    // Schedules may have moved between trips, so load them again after a save.
+    const refreshSchedules = async () => {
+        try {
+            const response = await fetch('/api/schedules');
+
+            if (response.ok) {
+                schedules = await response.json();
+            }
+        } catch (error) {
+            // Keep the schedules that are already loaded.
+        }
+    };
+
+    const saveTrip = async (form) => {
+        try {
+            const response = await fetch(`/api/trips/${encodeURIComponent(form.dataset.tripId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(readTripForm(form))
+            });
+            const payload = await response.json();
+
+            // Keep the form open so the admin can fix the problem.
+            if (!response.ok) {
+                showMessage(payload.message || 'The trip could not be updated.');
+                return;
+            }
+
+            tripsById.set(payload.id, payload);
+            await refreshSchedules();
+            renderTrips();
+            showMessage(`${payload.name} was updated.`);
+        } catch (error) {
+            showMessage('The trip could not be updated.');
+        }
+    };
+
+    const removeTrip = async (trip) => {
+        const count = schedulesOf(trip.id).length;
+        const warning = `Delete ${trip.name}? Its ${count} schedule(s) will be deleted too. Existing bookings are kept.`;
+
+        if (!window.confirm(warning)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/trips/${encodeURIComponent(trip.id)}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                const payload = await response.json();
+                showMessage(payload.message || 'The trip could not be deleted.');
+                return;
+            }
+
+            tripsById.delete(trip.id);
+            schedules = schedules.filter((schedule) => schedule.tripId !== trip.id);
+            renderTrips();
+            showMessage(`${trip.name} was deleted.`);
+        } catch (error) {
+            showMessage('The trip could not be deleted.');
+        }
+    };
+
+    // Cards and forms are replaced often, so listen on the stable container.
+    listEl.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+
+        if (!button) {
+            return;
+        }
+
+        const action = button.dataset.action;
+
+        if (action === 'cancel') {
+            renderTrips();
+            return;
+        }
+
+        const card = button.closest('[data-trip-id]');
+        const trip = tripsById.get(card.dataset.tripId);
+
+        if (action === 'edit') {
+            showEditor(card, trip);
+        }
+
+        if (action === 'delete') {
+            removeTrip(trip);
+        }
+    });
+
+    listEl.addEventListener('submit', (event) => {
+        event.preventDefault();
+        saveTrip(event.target);
+    });
+
+    try {
+        const [tripsResponse, stationsResponse, schedulesResponse] = await Promise.all([
+            fetch('/api/trips'),
+            fetch('/api/stations'),
+            fetch('/api/schedules')
+        ]);
+
+        if (!tripsResponse.ok || !stationsResponse.ok || !schedulesResponse.ok) {
+            throw new Error('Unable to load trips.');
+        }
+
+        const trips = await tripsResponse.json();
+
+        stations = await stationsResponse.json();
+        schedules = await schedulesResponse.json();
+        tripsById = new Map(trips.map((trip) => [trip.id, trip]));
+        renderTrips();
+    } catch (error) {
+        showMessage('Unable to load trips right now. Please try again in a moment.');
+    }
+
+    loadingEl.hidden = true;
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     hookTripsList();
     hookTripSchedules();
@@ -735,5 +1007,6 @@ document.addEventListener('DOMContentLoaded', () => {
     hookBookingsAdmin();
     hookMyBookings();
     hookUsersAdmin();
+    hookTripsAdmin();
     hookTrainsCatalog();
 });

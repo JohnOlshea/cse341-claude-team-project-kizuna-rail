@@ -1,4 +1,8 @@
-import { getSchedulesByTripId as findSchedulesByTripId } from "../models/schedules.js";
+//src/controllers/schedules.js
+import {
+  getAllSchedules as findAllSchedules,
+  getSchedulesByTripId as findSchedulesByTripId,
+} from "../models/schedules.js";
 
 async function sendSchedules(res, tripId, month) {
   try {
@@ -13,6 +17,20 @@ async function sendSchedules(res, tripId, month) {
     return res.status(200).json(schedules);
   } catch (error) {
     console.error("Error fetching schedules:", error);
+
+    return res.status(500).json({
+      error: "Failed to fetch schedules",
+    });
+  }
+}
+
+export async function getAllSchedules(req, res) {
+  try {
+    const schedules = await findAllSchedules();
+
+    return res.status(200).json(schedules);
+  } catch (error) {
+    console.error("Error fetching all schedules:", error);
 
     return res.status(500).json({
       error: "Failed to fetch schedules",
