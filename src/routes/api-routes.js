@@ -1,7 +1,13 @@
 import { Router } from 'express';
 import { getAllTrains } from '../controllers/trains.js';
-import { getAllTrips, getTripById } from '../controllers/trips.js';
 import {
+    getAllTrips,
+    getTripById,
+    updateTrip,
+    deleteTrip,
+} from '../controllers/trips.js';
+import {
+    getAllSchedules,
     getSchedulesForTrip,
     getSchedulesForTripAndMonth,
 } from '../controllers/schedules.js';
@@ -12,7 +18,7 @@ import {
     updateBooking,
     deleteBooking,
 } from '../controllers/bookings.js';
-import { requireApiLogin } from '../middleware/auth.js';
+import { requireApiLogin, requireApiRole } from '../middleware/auth.js';
 import {
     getAllTicketClasses,
     getTicketClassesForDay,
@@ -595,5 +601,143 @@ router.put('/api/bookings/:id', requireApiLogin, updateBooking);
  *         description: Unable to delete booking
  */
 router.delete('/api/bookings/:id', requireApiLogin, deleteBooking);
+
+/**
+ * @openapi
+ * /api/schedules:
+ *   get:
+ *     summary: Get every schedule
+ *     tags:
+ *       - Schedules
+ *     responses:
+ *       200:
+ *         description: A list of all schedules, sorted by id
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Schedule'
+ *       500:
+ *         description: Failed to fetch schedules
+ */
+router.get('/api/schedules', getAllSchedules);
+
+/**
+ * @openapi
+ * /api/trips/{id}:
+ *   put:
+ *     summary: Update a trip
+ *     description: Admin only. Every field except the id can be changed. Schedules listed in addScheduleIds are moved onto this trip. Requires a signed-in admin session.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The trip ID, such as alpine-panorama.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - description
+ *               - region
+ *               - startStation
+ *               - endStation
+ *               - duration
+ *               - distance
+ *               - bestSeason
+ *               - operatingMonths
+ *               - highlights
+ *             properties:
+ *               name: { type: string }
+ *               description: { type: string }
+ *               region: { type: string }
+ *               startStation: { type: string, description: The id of an existing station }
+ *               endStation: { type: string, description: The id of an existing station }
+ *               duration: { type: string }
+ *               distance: { type: number, minimum: 0 }
+ *               bestSeason: { type: string, enum: [spring, summer, autumn, winter] }
+ *               operatingMonths:
+ *                 type: array
+ *                 items: { type: integer, minimum: 1, maximum: 12 }
+ *               highlights:
+ *                 type: array
+ *                 items: { type: string }
+ *               imageUrl: { type: string }
+ *               addScheduleIds:
+ *                 type: array
+ *                 description: Ids of existing schedules to move onto this trip
+ *                 items: { type: integer }
+ *           example:
+ *             name: Alpine Panorama Express
+ *             description: Journey through the Japanese Alps with stunning mountain views and traditional villages.
+ *             region: central
+ *             startStation: nagoya
+ *             endStation: toyama
+ *             duration: 4.5 hours
+ *             distance: 180
+ *             bestSeason: autumn
+ *             operatingMonths: [4, 5, 6, 7, 8, 9, 10, 11]
+ *             highlights:
+ *               - Mount Tateyama views
+ *               - Hida River gorge
+ *               - Traditional alpine villages
+ *             imageUrl: /images/routes/alpine-panorama.png
+ *             addScheduleIds: []
+ *     responses:
+ *       200:
+ *         description: The updated trip
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Trip'
+ *       400:
+ *         description: Missing or invalid trip information, or a station or schedule that does not exist
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Admin role required
+ *       404:
+ *         description: Trip not found
+ *       500:
+ *         description: Unable to update trip
+ */
+router.put('/api/trips/:id', requireApiRole('admin'), updateTrip);
+
+/**
+ * @openapi
+ * /api/trips/{id}:
+ *   delete:
+ *     summary: Delete a trip
+ *     description: Admin only. The trip's schedules are deleted with it. Existing bookings are kept. Requires a signed-in admin session.
+ *     tags:
+ *       - Trips
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The trip ID, such as alpine-panorama.
+ *     responses:
+ *       204:
+ *         description: Trip deleted
+ *       401:
+ *         description: Authentication required
+ *       403:
+ *         description: Admin role required
+ *       404:
+ *         description: Trip not found
+ *       500:
+ *         description: Unable to delete trip
+ */
+router.delete('/api/trips/:id', requireApiRole('admin'), deleteTrip);
 
 export default router;

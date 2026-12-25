@@ -1,0 +1,100 @@
+<%- include('./partials/header') %>
+
+<h1>Trip Administration</h1>
+
+<p id="trips-admin-message" role="status" hidden></p>
+<p id="trips-admin-loading">Loading trips...</p>
+
+<div id="trips-admin-list"></div>
+
+<template id="trip-admin-card-template">
+    <div class="trip-admin-card" data-trip-id="">
+        <h2 data-field="name"></h2>
+        <p>Region: <span data-field="region"></span></p>
+        <p>Route: <span data-field="route"></span></p>
+        <p>Duration: <span data-field="duration"></span> &middot; Distance: <span data-field="distance"></span></p>
+        <p>Best season: <span data-field="season"></span></p>
+        <p>Operating months: <span data-field="months"></span></p>
+        <p>Schedules: <span data-field="schedules"></span></p>
+        <button type="button" class="btn btn-secondary" data-action="edit">Edit</button>
+        <button type="button" class="btn btn-secondary" data-action="delete">Delete</button>
+    </div>
+</template>
+
+<template id="trip-admin-edit-template">
+    <form class="trip-edit-form" data-trip-id="">
+        <div class="form-group">
+            <label class="form-label">Name
+                <input type="text" name="name" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Description
+                <textarea name="description" class="form-input" rows="3" required></textarea>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Region
+                <input type="text" name="region" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Start Station
+                <select name="startStation" class="form-input" required></select>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">End Station
+                <select name="endStation" class="form-input" required></select>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Duration
+                <input type="text" name="duration" class="form-input" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Distance (km)
+                <input type="number" name="distance" class="form-input" min="0" step="any" required>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Best Season
+                <select name="bestSeason" class="form-input" required>
+                    <option value="spring">Spring</option>
+                    <option value="summer">Summer</option>
+                    <option value="autumn">Autumn</option>
+                    <option value="winter">Winter</option>
+                </select>
+            </label>
+        </div>
+
+        <fieldset>
+            <legend>Operating Months</legend>
+            <div data-field="months"></div>
+        </fieldset>
+
+        <div class="form-group">
+            <label class="form-label">Highlights (one per line)
+                <textarea name="highlights" class="form-input" rows="4"></textarea>
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Image Path
+                <input type="text" name="imageUrl" class="form-input">
+            </label>
+        </div>
+
+        <fieldset>
+            <legend>Schedules</legend>
+            <p>On this trip now: <span data-field="current-schedules"></span></p>
+            <p>Add existing schedules from other trips (they move to this trip):</p>
+            <div data-field="schedule-options"></div>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-secondary" data-action="cancel">Cancel</button>
+    </form>
+</template>
+
+<%- include('./partials/footer') %>
