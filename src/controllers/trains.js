@@ -1,8 +1,9 @@
 //src/controllers/trains.js
 import {
   getTrainById as findTrainById,
-  getAllTrains as findAllTrains,
+  getPaginatedTrains as findPaginatedTrains,
 } from "../models/trains.js";
+import { parsePagination, buildPagination } from "../includes/query.js";
 
 export async function getTrainById(req, res) {
   try {
@@ -27,10 +28,25 @@ export async function getTrainById(req, res) {
 }
 
 export async function getAllTrains(req, res) {
-  try {
-    const trains = await findAllTrains();
+  const { page, limit, errors } = parsePagination(req.query);
 
-    return res.status(200).json(trains);
+  if (errors.length > 0) {
+    return res.status(400).json({ errors });
+  }
+
+  try {
+    const { trains, totalItems } = await findPaginatedTrains({
+      page,
+      limit,
+      sort: "name",
+      order: 1,
+    });
+
+    return res.status(200).json({
+      data: trains,
+      query: { sort: "name", order: "asc" },
+      pagination: buildPagination({ page, limit, totalItems }),
+    });
   } catch (error) {
     console.error("Error fetching trains:", error);
 

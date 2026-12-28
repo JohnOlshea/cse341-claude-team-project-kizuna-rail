@@ -13,6 +13,12 @@
 
     <div class="trains-grid" id="trains-list"></div>
 
+    <nav class="trains-pagination" id="trains-pagination" aria-label="Trains pagination" hidden>
+        <button type="button" class="btn btn-secondary" id="trains-prev">Previous</button>
+        <span id="trains-page-status" aria-live="polite"></span>
+        <button type="button" class="btn btn-secondary" id="trains-next">Next</button>
+    </nav>
+
     <template id="train-card-template">
         <article class="train-card">
             <div class="train-image-wrap">

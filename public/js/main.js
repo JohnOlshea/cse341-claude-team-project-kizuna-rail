@@ -3,18 +3,26 @@ const hookTrainsCatalog = async () => {
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+    const paginationEl = document.getElementById('trains-pagination');
+    const prevButton = document.getElementById('trains-prev');
+    const nextButton = document.getElementById('trains-next');
+    const statusEl = document.getElementById('trains-page-status');
 
     if (!listEl || !templateEl) {
         return;
     }
 
-    try {
-        const response = await fetch('/api/trains');
-        if (!response.ok) {
-            throw new Error(`Failed to load trains (${response.status})`);
-        }
+    // A limit in the address bar (for example /trains?limit=2) is passed on to the API.
+    const pageParams = new URLSearchParams(window.location.search);
+    const limit = pageParams.get('limit');
+    let currentPage = 1;
 
-        const trains = await response.json();
+    const showError = (text) => {
+        errorEl.hidden = false;
+        errorEl.textContent = text;
+    };
+
+    const renderTrains = (trains) => {
         const fragment = document.createDocumentFragment();
 
         trains.forEach((train) => {
@@ -37,18 +45,60 @@ const hookTrainsCatalog = async () => {
         });
 
         listEl.replaceChildren(fragment);
-        if (loadingEl) {
-            loadingEl.hidden = true;
+    };
+
+    const updatePagination = (pagination) => {
+        const url = new URL(window.location.href);
+
+        currentPage = pagination.page;
+        paginationEl.hidden = pagination.totalPages <= 1;
+        prevButton.disabled = !pagination.hasPreviousPage;
+        nextButton.disabled = !pagination.hasNextPage;
+        statusEl.textContent = `Page ${pagination.page} of ${pagination.totalPages} (${pagination.totalItems} trains)`;
+
+        // Keep the page number in the address bar so the page can be reloaded or shared.
+        if (pagination.page > 1) {
+            url.searchParams.set('page', pagination.page);
+        } else {
+            url.searchParams.delete('page');
         }
-    } catch (error) {
-        if (loadingEl) {
-            loadingEl.hidden = true;
+
+        window.history.replaceState({}, '', url);
+    };
+
+    const loadPage = async (requestedPage) => {
+        const query = new URLSearchParams({ page: requestedPage });
+
+        if (limit !== null) {
+            query.set('limit', limit);
         }
-        if (errorEl) {
-            errorEl.hidden = false;
-            errorEl.textContent = 'Unable to load trains right now. Please try again in a moment.';
+
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+
+        try {
+            const response = await fetch(`/api/trains?${query}`);
+            const payload = await response.json();
+
+            if (response.status === 400) {
+                showError(payload.errors.map((item) => item.message).join(' '));
+            } else if (!response.ok) {
+                throw new Error(`Failed to load trains (${response.status})`);
+            } else {
+                renderTrains(payload.data);
+                updatePagination(payload.pagination);
+            }
+        } catch (error) {
+            showError('Unable to load trains right now. Please try again in a moment.');
         }
-    }
+
+        loadingEl.hidden = true;
+    };
+
+    prevButton.addEventListener('click', () => loadPage(currentPage - 1));
+    nextButton.addEventListener('click', () => loadPage(currentPage + 1));
+
+    loadPage(pageParams.get('page') || '1');
 };
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
