@@ -25,6 +25,12 @@ const initializeDatabase = async (db) => {
     await collection.insertMany(documents);
   }
 
+  // Keyword search on trains needs a text index. Keep it in step with the trains schema.
+  await db.collection('trains').createIndex(
+    { name: 'text', operator: 'text', type: 'text', bestFor: 'text', description: 'text' },
+    { name: 'trains_text' }
+  );
+
   const bookings = db.collection('bookings');
   await bookings.deleteMany({});
   await bookings.createIndex({ id: 1 }, { unique: true });

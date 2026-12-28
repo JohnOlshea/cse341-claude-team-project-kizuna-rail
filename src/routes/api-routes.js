@@ -70,8 +70,8 @@ const router = Router();
  * @openapi
  * /api/trains:
  *   get:
- *     summary: Get trains, one page at a time
- *     description: Trains are sorted by name. Use page and limit to step through the results.
+ *     summary: Search, filter, sort and page through trains
+ *     description: Keyword search, the power source filter and sorting can be combined with page and limit. Totals count only the trains that match.
  *     tags:
  *       - Trains
  *     parameters:
@@ -92,9 +92,40 @@ const router = Router();
  *           maximum: 50
  *           default: 10
  *         description: How many trains to return per page.
+ *       - in: query
+ *         name: q
+ *         required: false
+ *         schema:
+ *           type: string
+ *           minLength: 1
+ *           maxLength: 100
+ *         description: Keyword search across name, operator, type, best-for and description. Several words match any of them.
+ *       - in: query
+ *         name: powerSource
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [Electric, Diesel, Steam]
+ *         description: Only return trains with this power source. Matching ignores case.
+ *       - in: query
+ *         name: sort
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [name, maxSpeedKmh, capacity]
+ *           default: name
+ *         description: Which field controls the order of the results.
+ *       - in: query
+ *         name: order
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *         description: Ascending (lowest first) or descending (highest first).
  *     responses:
  *       200:
- *         description: One page of trains with the query and pagination details
+ *         description: One page of trains with the query and pagination details. An empty data array means nothing matched.
  *         content:
  *           application/json:
  *             schema:
@@ -107,12 +138,14 @@ const router = Router();
  *                 query:
  *                   type: object
  *                   properties:
+ *                     q: { type: string, example: express }
+ *                     powerSource: { type: string, example: Electric }
  *                     sort: { type: string, example: name }
  *                     order: { type: string, example: asc }
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       400:
- *         description: Invalid page or limit
+ *         description: Invalid page, limit, q, powerSource, sort or order
  *         content:
  *           application/json:
  *             schema:

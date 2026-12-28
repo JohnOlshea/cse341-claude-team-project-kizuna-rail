@@ -3,19 +3,46 @@ const hookTrainsCatalog = async () => {
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+    const emptyEl = document.getElementById('trains-empty');
+    const summaryEl = document.getElementById('trains-summary');
     const paginationEl = document.getElementById('trains-pagination');
     const prevButton = document.getElementById('trains-prev');
     const nextButton = document.getElementById('trains-next');
     const statusEl = document.getElementById('trains-page-status');
+    const filtersEl = document.getElementById('trains-filters');
+    const searchInput = document.getElementById('trains-search');
+    const powerSelect = document.getElementById('trains-power');
+    const sortSelect = document.getElementById('trains-sort');
+    const resetButton = document.getElementById('trains-reset');
 
     if (!listEl || !templateEl) {
         return;
     }
 
-    // A limit in the address bar (for example /trains?limit=2) is passed on to the API.
-    const pageParams = new URLSearchParams(window.location.search);
-    const limit = pageParams.get('limit');
+    // The address bar holds the page, search, filter and sort, so a view can be reloaded or shared.
+    const params = new URLSearchParams(window.location.search);
+    const apiParams = ['page', 'limit', 'q', 'powerSource', 'sort', 'order'];
     let currentPage = 1;
+
+    // Show the values from the address bar in the controls.
+    searchInput.value = params.get('q') || '';
+    powerSelect.value = params.get('powerSource') || '';
+    sortSelect.value = `${params.get('sort') || 'name'}-${params.get('order') || 'asc'}`;
+
+    const setParam = (name, value) => {
+        if (value) {
+            params.set(name, value);
+        } else {
+            params.delete(name);
+        }
+    };
+
+    const syncAddressBar = () => {
+        const url = new URL(window.location.href);
+
+        url.search = params.toString();
+        window.history.replaceState({}, '', url);
+    };
 
     const showError = (text) => {
         errorEl.hidden = false;
@@ -48,39 +75,39 @@ const hookTrainsCatalog = async () => {
     };
 
     const updatePagination = (pagination) => {
-        const url = new URL(window.location.href);
-
         currentPage = pagination.page;
         paginationEl.hidden = pagination.totalPages <= 1;
         prevButton.disabled = !pagination.hasPreviousPage;
         nextButton.disabled = !pagination.hasNextPage;
         statusEl.textContent = `Page ${pagination.page} of ${pagination.totalPages} (${pagination.totalItems} trains)`;
+        summaryEl.textContent = `${pagination.totalItems} ${pagination.totalItems === 1 ? 'train' : 'trains'} found`;
+        emptyEl.hidden = pagination.totalItems > 0;
 
-        // Keep the page number in the address bar so the page can be reloaded or shared.
-        if (pagination.page > 1) {
-            url.searchParams.set('page', pagination.page);
-        } else {
-            url.searchParams.delete('page');
-        }
-
-        window.history.replaceState({}, '', url);
+        setParam('page', pagination.page > 1 ? String(pagination.page) : '');
+        syncAddressBar();
     };
 
-    const loadPage = async (requestedPage) => {
-        const query = new URLSearchParams({ page: requestedPage });
+    const loadTrains = async () => {
+        const query = new URLSearchParams();
 
-        if (limit !== null) {
-            query.set('limit', limit);
-        }
+        apiParams.forEach((name) => {
+            if (params.has(name)) {
+                query.set(name, params.get(name));
+            }
+        });
 
         loadingEl.hidden = false;
         errorEl.hidden = true;
+        emptyEl.hidden = true;
 
         try {
             const response = await fetch(`/api/trains?${query}`);
             const payload = await response.json();
 
             if (response.status === 400) {
+                listEl.replaceChildren();
+                paginationEl.hidden = true;
+                summaryEl.textContent = '';
                 showError(payload.errors.map((item) => item.message).join(' '));
             } else if (!response.ok) {
                 throw new Error(`Failed to load trains (${response.status})`);
@@ -95,10 +122,43 @@ const hookTrainsCatalog = async () => {
         loadingEl.hidden = true;
     };
 
-    prevButton.addEventListener('click', () => loadPage(currentPage - 1));
-    nextButton.addEventListener('click', () => loadPage(currentPage + 1));
+    filtersEl.addEventListener('submit', (event) => {
+        event.preventDefault();
 
-    loadPage(pageParams.get('page') || '1');
+        const [sort, order] = sortSelect.value.split('-');
+        const isDefaultSort = sortSelect.value === 'name-asc';
+
+        setParam('q', searchInput.value.trim());
+        setParam('powerSource', powerSelect.value);
+        setParam('sort', isDefaultSort ? '' : sort);
+        setParam('order', isDefaultSort ? '' : order);
+        params.delete('page');
+        loadTrains();
+    });
+
+    // Changing a dropdown searches straight away.
+    powerSelect.addEventListener('change', () => filtersEl.requestSubmit());
+    sortSelect.addEventListener('change', () => filtersEl.requestSubmit());
+
+    resetButton.addEventListener('click', () => {
+        ['q', 'powerSource', 'sort', 'order', 'page'].forEach((name) => params.delete(name));
+        searchInput.value = '';
+        powerSelect.value = '';
+        sortSelect.value = 'name-asc';
+        loadTrains();
+    });
+
+    prevButton.addEventListener('click', () => {
+        params.set('page', currentPage - 1);
+        loadTrains();
+    });
+
+    nextButton.addEventListener('click', () => {
+        params.set('page', currentPage + 1);
+        loadTrains();
+    });
+
+    loadTrains();
 };
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);

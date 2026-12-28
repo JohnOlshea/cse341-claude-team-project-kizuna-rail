@@ -3,7 +3,16 @@ import {
   getTrainById as findTrainById,
   getPaginatedTrains as findPaginatedTrains,
 } from "../models/trains.js";
-import { parsePagination, buildPagination } from "../includes/query.js";
+import {
+  parsePagination,
+  parseSearch,
+  parseChoice,
+  parseSort,
+  buildPagination,
+} from "../includes/query.js";
+
+const powerSources = ["Electric", "Diesel", "Steam"];
+const sortFields = ["name", "maxSpeedKmh", "capacity"];
 
 export async function getTrainById(req, res) {
   try {
@@ -28,23 +37,60 @@ export async function getTrainById(req, res) {
 }
 
 export async function getAllTrains(req, res) {
-  const { page, limit, errors } = parsePagination(req.query);
+  const { page, limit, errors: pageErrors } = parsePagination(req.query);
+  const { q, errors: searchErrors } = parseSearch(req.query);
+  const { value: powerSource, errors: powerErrors } = parseChoice(
+    req.query,
+    "powerSource",
+    powerSources
+  );
+  const { sort, order, errors: sortErrors } = parseSort(req.query, {
+    allowed: sortFields,
+    defaultSort: "name",
+  });
+
+  const errors = [...pageErrors, ...searchErrors, ...powerErrors, ...sortErrors];
 
   if (errors.length > 0) {
     return res.status(400).json({ errors });
   }
 
+  // The filter is built only from the values that passed validation.
+  const filter = {};
+
+  if (q) {
+    filter.$text = { $search: q };
+  }
+
+  if (powerSource) {
+    filter.powerSource = powerSource;
+  }
+
+  const query = {};
+
+  if (q) {
+    query.q = q;
+  }
+
+  if (powerSource) {
+    query.powerSource = powerSource;
+  }
+
+  query.sort = sort;
+  query.order = order;
+
   try {
     const { trains, totalItems } = await findPaginatedTrains({
+      filter,
       page,
       limit,
-      sort: "name",
-      order: 1,
+      sort,
+      order: order === "desc" ? -1 : 1,
     });
 
     return res.status(200).json({
       data: trains,
-      query: { sort: "name", order: "asc" },
+      query,
       pagination: buildPagination({ page, limit, totalItems }),
     });
   } catch (error) {
