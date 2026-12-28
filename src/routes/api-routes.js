@@ -29,14 +29,94 @@ const router = Router();
 
 /**
  * @openapi
+ * components:
+ *   schemas:
+ *     Pagination:
+ *       type: object
+ *       properties:
+ *         page: { type: integer, example: 1 }
+ *         limit: { type: integer, example: 10 }
+ *         totalItems: { type: integer, example: 4 }
+ *         totalPages: { type: integer, example: 1 }
+ *         hasNextPage: { type: boolean, example: false }
+ *         hasPreviousPage: { type: boolean, example: false }
+ *     ValidationErrors:
+ *       type: object
+ *       properties:
+ *         errors:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               field: { type: string, example: limit }
+ *               message: { type: string, example: limit must be a whole number between 1 and 50. }
+ *     Train:
+ *       type: object
+ *       properties:
+ *         id: { type: string, example: series-e353 }
+ *         name: { type: string, example: Series E353 Limited Express }
+ *         operator: { type: string, example: JR East }
+ *         imageUrl: { type: string }
+ *         imageAlt: { type: string }
+ *         type: { type: string, example: Limited Express }
+ *         maxSpeedKmh: { type: number, example: 130 }
+ *         capacity: { type: number, example: 360 }
+ *         powerSource: { type: string, example: Electric }
+ *         bestFor: { type: string }
+ *         description: { type: string }
+ */
+
+/**
+ * @openapi
  * /api/trains:
  *   get:
- *     summary: Get all trains
+ *     summary: Get trains, one page at a time
+ *     description: Trains are sorted by name. Use page and limit to step through the results.
  *     tags:
  *       - Trains
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Which page of results to return.
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: How many trains to return per page.
  *     responses:
  *       200:
- *         description: A list of trains
+ *         description: One page of trains with the query and pagination details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Train'
+ *                 query:
+ *                   type: object
+ *                   properties:
+ *                     sort: { type: string, example: name }
+ *                     order: { type: string, example: asc }
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *       400:
+ *         description: Invalid page or limit
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ValidationErrors'
  *       500:
  *         description: Failed to fetch trains
  */
