@@ -65,6 +65,19 @@ const trainSchema = new mongoose.Schema(
   }
 );
 
+// Keyword search ($text) needs a text index on the fields that should be searched.
+// src/db/initialize.js creates the same index, so keep the two in step.
+trainSchema.index(
+  {
+    name: "text",
+    operator: "text",
+    type: "text",
+    bestFor: "text",
+    description: "text",
+  },
+  { name: "trains_text" }
+);
+
 const train = mongoose.model("Train", trainSchema);
 
 export default train;

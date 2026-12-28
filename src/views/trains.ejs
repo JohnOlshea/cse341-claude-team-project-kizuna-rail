@@ -8,8 +8,43 @@
 </section>
 
 <section class="trains-catalog">
+    <form class="trains-filters" id="trains-filters" role="search">
+        <div class="form-group">
+            <label for="trains-search" class="form-label">Search</label>
+            <input type="search" id="trains-search" name="q" class="form-input" maxlength="100" placeholder="Name, operator, type...">
+        </div>
+
+        <div class="form-group">
+            <label for="trains-power" class="form-label">Power</label>
+            <select id="trains-power" name="powerSource" class="form-input">
+                <option value="">All</option>
+                <option value="Electric">Electric</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Steam">Steam</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="trains-sort" class="form-label">Sort by</label>
+            <select id="trains-sort" name="sort" class="form-input">
+                <option value="name-asc">Name (A to Z)</option>
+                <option value="name-desc">Name (Z to A)</option>
+                <option value="maxSpeedKmh-desc">Top speed (fastest first)</option>
+                <option value="maxSpeedKmh-asc">Top speed (slowest first)</option>
+                <option value="capacity-desc">Capacity (largest first)</option>
+                <option value="capacity-asc">Capacity (smallest first)</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Search</button>
+        <button type="button" class="btn btn-secondary" id="trains-reset">Reset</button>
+    </form>
+
+    <p id="trains-summary" aria-live="polite"></p>
+
     <div class="trains-state" id="trains-loading">Loading trains...</div>
     <div class="trains-state trains-error" id="trains-error" hidden></div>
+    <div class="trains-state" id="trains-empty" hidden>No trains match your search.</div>
 
     <div class="trains-grid" id="trains-list"></div>
 
